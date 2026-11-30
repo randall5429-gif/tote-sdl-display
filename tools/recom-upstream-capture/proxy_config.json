@@ -1,0 +1,14 @@
+{
+  "routes": [
+    {"name": "server01", "listen": ["127.0.0.1", 19991], "upstream": ["198.51.100.13", 9999]},
+    {"name": "server02", "listen": ["127.0.0.1", 19992], "upstream": ["198.51.100.14", 9999]}
+  ],
+  "log_directory": "captures",
+  "segment_mib": 20,
+  "run_limit_mib": 200,
+  "queue_mib": 8,
+  "queue_records": 4096,
+  "connect_timeout_seconds": 5,
+  "status_seconds": 5,
+  "display_forward": ["127.0.0.1", 1237]
+}

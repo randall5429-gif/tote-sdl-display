@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ 'Set up' if setup else 'Sign in' }} · Tote SDL Display</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/panel.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <img src="{{ url_for('static', filename='img/rstc-logo.png') }}" alt="Royal Sabah Turf Club" class="auth-crest">
+    <p class="eyebrow">Tote SDL Display</p>
+    <h1>{{ 'Create operator password' if setup else 'Operator sign in' }}</h1>
+    <p class="muted">{{ 'This is required before display settings can be changed.' if setup else 'Enter the local operator password.' }}</p>
+    {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+    <form method="post" class="stack">
+      <input type="hidden" name="next" value="{{ next or '/panel' }}">
+      <label>Password<input type="password" name="password" minlength="8" required autofocus></label>
+      {% if setup %}<label>Confirm password<input type="password" name="confirm" minlength="8" required></label>{% endif %}
+      <button type="submit">{{ 'Create password' if setup else 'Sign in' }}</button>
+    </form>
+  </main>
+</body>
+</html>

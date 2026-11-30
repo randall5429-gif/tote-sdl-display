@@ -1,0 +1,54 @@
+:root { color-scheme:dark; --text:#f3f7fc; --muted:#91a8ba; --gold:#ffcc58; --accent:#56cfbd; }
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+html,body { margin:0;width:100%;height:100%;background:#050e15;color:var(--text);font-family:"Segoe UI",Arial,sans-serif; }
+.hk-dashboard { width:100%;height:100dvh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px; }
+.tote-stack { grid-column:1;min-width:0;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:6px; }
+.tote-tile { --pool:#38bdf8;position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);border:1px solid color-mix(in srgb,var(--pool) 45%,#263d49);border-radius:6px;overflow:hidden;background:#09151e; }
+.tote-tile.esi { --pool:#f05a78; }
+.tote-tile h2 { margin:0;padding:4px 12px;font-size:clamp(11px,1vw,18px);letter-spacing:.08em;color:var(--pool);background:color-mix(in srgb,var(--pool) 10%,#09151e);display:flex;align-items:center;justify-content:space-between;gap:8px; }
+.tote-tile h2 span { color:var(--muted);font-size:.75em;letter-spacing:.02em;font-weight:500; }
+/* Keep pool labels accessible without an extra header taking tile height. */
+.tote-tile h2 { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+iframe { display:block;width:100%;height:100%;border:0;min-width:0;min-height:0; }
+.race-panel { grid-column:2 / span 2;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #264653;border-top:4px solid var(--accent);border-radius:9px;background:radial-gradient(ellipse at top left,#14363b,#09151e 65%); }
+.brand { min-width:0;display:flex;align-items:center;gap:12px;padding:clamp(10px,1.8vh,22px) clamp(12px,1.5vw,28px);border-bottom:1px solid #264653; }
+.brand img { width:clamp(32px,3.2vw,62px);height:auto; }
+.brand div { flex:1;min-width:0; }
+.brand p { margin:0 0 4px;color:var(--muted);font-size:clamp(8px,.7vw,13px);letter-spacing:.13em; }
+.brand h1 { margin:0;font-size:clamp(16px,1.8vw,34px);white-space:nowrap; }
+.brand time { color:var(--gold);font-size:clamp(16px,1.6vw,30px);font-weight:750; }
+.meeting-header { display:flex;justify-content:space-between;align-items:center;gap:12px;padding:clamp(10px,1.8vh,22px) clamp(12px,1.5vw,28px); }
+.meeting-header > div:first-child { min-width:0; }
+.meeting-header p { margin:0 0 4px;font-size:clamp(9px,.8vw,15px);color:var(--muted);letter-spacing:.08em; }
+.meeting-header h2 { margin:0;font-size:clamp(21px,2.3vw,44px);white-space:nowrap; }
+.race-number { flex:none;display:flex;gap:8px;align-items:center;color:var(--muted);font-size:clamp(11px,1vw,18px);font-weight:700; }
+.race-number strong { font-size:clamp(32px,3.6vw,66px);color:var(--gold);line-height:1; }
+.race-content { flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;padding:0 clamp(10px,1.3vw,24px) 10px; }
+.racing-empty { flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px; }
+.racing-empty img { width:clamp(60px,8vw,155px);margin-bottom:20px; }
+.racing-empty h2 { margin:0 0 10px;font-size:clamp(18px,1.9vw,34px); }
+.racing-empty p { color:var(--muted);font-size:clamp(12px,1.1vw,20px);line-height:1.5; }
+.race-details { flex:none;padding:0 0 clamp(8px,1.1vh,15px); }
+.race-details h3 { margin:0 0 6px;font-size:clamp(13px,1.2vw,22px);white-space:nowrap; }
+.race-facts { display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:clamp(9px,.85vw,16px); }
+.race-facts b { color:var(--text);font-weight:600; }
+.runner-head,.runner-row { display:grid;grid-template-columns:30px minmax(0,1.1fr) minmax(0,1fr) 36px 43px;gap:8px;align-items:center;min-width:0; }
+.runner-head { flex:none;min-height:26px;padding:6px 8px;color:var(--muted);font-size:clamp(8px,.7vw,13px);letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #33515e; }
+.runner-list { flex:1;min-height:0;display:grid;grid-template-rows:repeat(var(--runner-count),minmax(0,1fr)); }
+.runner-row { min-height:0;padding:2px 8px;border-bottom:1px solid #213843;font-size:clamp(10px,min(1.05vw,1.9vh),20px); }
+.runner-row:nth-child(even) { background:#10232c; }
+.runner-row > * { min-width:0; }
+.runner-no { font-size:1.1em;font-weight:800;color:var(--gold); }
+.horse-name,.connection { display:block;white-space:nowrap;line-height:1.15; }
+.horse-name { font-weight:700; }
+.connection { font-size:.82em;color:#c5d4de; }
+.connection + .connection { color:var(--muted);margin-top:2px; }
+.horse-status { display:block;margin-top:2px;color:var(--muted);font-size:.68em;white-space:nowrap; }
+.runner-row.scratched .horse-name { text-decoration:line-through;color:var(--muted); }
+.runner-row.scratched .horse-status { color:#ffa5ac; }
+.draw,.weight { text-align:right;white-space:nowrap; }
+.racing-warning { padding:6px 12px;margin:0 10px 8px;background:#6d480c;color:#fff0c6;font-size:clamp(9px,.85vw,15px);text-align:center; }
+.race-panel footer { flex:none;display:flex;justify-content:space-between;gap:8px;min-width:0;border-top:1px solid #264653;padding:8px 12px;font-size:clamp(8px,.7vw,13px);color:var(--muted); }
+@media(max-width:900px) { .hk-dashboard { gap:4px;padding:4px; } .tote-stack { gap:4px; } .brand { gap:7px; } .brand p { letter-spacing:0; } .runner-head,.runner-row { grid-template-columns:20px minmax(0,1.1fr) minmax(0,1fr) 24px 30px;gap:4px;padding-inline:3px; } }
+@media(max-width:600px) { .hk-dashboard { height:auto;min-height:100dvh;grid-template-columns:1fr; } .tote-stack { height:100dvh; } .race-panel { grid-column:1;height:100dvh; } }

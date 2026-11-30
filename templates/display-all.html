@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>All Channels | RSTC Tote Display</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/display-all.css', v=asset_version) }}">
+</head>
+<body>
+  <main class="mosaic" aria-label="Tote display channels">
+    {# Main venues TV1-TV3 on top, each GDI's mixed venue (TV4-TV6) beneath it. #}
+    {% for number in range(1, 7) %}
+    <section class="display-tile slot-{{ number }}"><iframe title="TV{{ number }} tote display" src="{{ url_for('display', channel_id='tv' ~ number, preview=1) }}"></iframe></section>
+    {% endfor %}
+  </main>
+</body>
+</html>

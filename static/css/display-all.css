@@ -1,0 +1,16 @@
+:root { color-scheme:dark; --gap:6px; --bg:#03080c; --panel:#09151d; --text:#f7fbff; --muted:#94a6b5; }
+* { box-sizing:border-box; }
+html,body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--bg); color:var(--text); font-family:"Segoe UI",Arial,sans-serif; }
+/* One column per GDI: its main venue (TV1-TV3) above its mixed venue (TV4-TV6). */
+.mosaic { position:fixed; inset:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:var(--gap); padding:var(--gap); background:var(--bg); }
+.display-tile { position:relative; min-width:0; min-height:0; overflow:hidden; border:1px solid #274251; border-radius:6px; background:var(--panel); box-shadow:0 0 20px rgba(0,0,0,.35); }
+.display-tile iframe { display:block; width:100%; height:100%; border:0; background:var(--panel); }
+.slot-1 { grid-area:1 / 1; } .slot-2 { grid-area:1 / 2; } .slot-3 { grid-area:1 / 3; }
+.slot-4 { grid-area:2 / 1; } .slot-5 { grid-area:2 / 2; } .slot-6 { grid-area:2 / 3; }
+/* Portrait: one row per GDI instead, main venue beside its mixed venue. */
+@media (max-aspect-ratio:4/3) {
+  .mosaic { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); }
+  .mosaic .slot-1 { grid-area:1 / 1; } .mosaic .slot-4 { grid-area:1 / 2; }
+  .mosaic .slot-2 { grid-area:2 / 1; } .mosaic .slot-5 { grid-area:2 / 2; }
+  .mosaic .slot-3 { grid-area:3 / 1; } .mosaic .slot-6 { grid-area:3 / 2; }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hong Kong Racing | RSTC</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hkjc.css', v=asset_version) }}">
+  <script src="{{ url_for('static', filename='js/hkjc.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <main class="hk-dashboard">
+    <section class="tote-stack" aria-label="Hong Kong tote pools">
+      <section class="tote-tile local"><h2>HK LOCAL <span>Local pool</span></h2><iframe title="HK Local tote" src="{{ url_for('display_hkjc_pool', pool='local', preview=1) }}"></iframe></section>
+      <section class="tote-tile esi"><h2>HK ESI <span>Direct / commingled pool</span></h2><iframe title="HK ESI tote" src="{{ url_for('display_hkjc_pool', pool='esi', preview=1) }}"></iframe></section>
+    </section>
+    <section class="race-panel" aria-label="Current Hong Kong race information">
+      <header class="brand"><img src="{{ url_for('static', filename='img/rstc-logo.png') }}" alt="RSTC crest"><div><p>ROYAL SABAH TURF CLUB</p><h1>Hong Kong Racing</h1></div><time id="hk-clock">--:--</time></header>
+      <div class="meeting-header"><div><p id="meeting-date">HONG KONG</p><h2 id="hk-track">Awaiting HK Local</h2></div><div class="race-number">RACE <strong id="hk-race">—</strong></div></div>
+      <div id="racing-warning" class="racing-warning" hidden></div>
+      <section class="race-content" id="race-content" aria-live="polite"><div class="racing-empty"><img src="{{ url_for('static', filename='img/rstc-logo.png') }}" alt=""><h2>Ready for Hong Kong racing</h2><p>Runner information follows the current HK Local race.</p></div></section>
+      <footer><span id="runner-source">Runner information · HKJC</span><span id="runner-updated">Race controlled by HK Local</span></footer>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Operator Panel · Tote Display</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/panel.css', v=asset_version) }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="{{ url_for('static', filename='img/rstc-logo.png') }}" alt="RSTC crest"><div><span>Royal Sabah Turf Club</span><strong>Tote Display</strong></div></div>
+    <div class="top-actions"><span id="feed-pill" class="status-pill">Checking feeds…</span><button id="logout" class="secondary">Sign out</button></div>
+  </header>
+  <main class="panel-shell">
+    <section class="hero">
+      <div><p class="eyebrow">Venue-controlled displays</p><h1>TV channels</h1><p>The selected feed controls venue assignment. Each TV independently rotates cached pages every 10 seconds. Direct tote mode receives verified pages before REcom; SDL remains available for explicitly matched supplementary pools and actual guaranteed-pool amounts.</p></div>
+    </section>
+
+    <div id="notice" class="notice" hidden></div>
+
+    <section class="metrics" aria-label="Feed health">
+      <article><span>Selected display listener</span><strong id="recom-listener">—</strong></article>
+      <article><span>Selected display sender</span><strong id="recom-sender">Waiting</strong></article>
+      <article><span>Complete display pages</span><strong id="recom-pages">0</strong></article>
+      <article><span>Randal SDL relay</span><strong id="tcp-listener">—</strong></article>
+      <article><span>Valid SDL frames</span><strong id="valid-frames">0</strong></article>
+      <article><span>Last activity</span><strong id="last-message">Never</strong></article>
+    </section>
+
+    <section class="panel-card launcher-card">
+      <div class="section-heading"><div><p class="eyebrow">VGS outputs</p><h2>Multi-monitor display</h2></div><span id="launcher-pill" class="status-pill">Checking…</span></div>
+      <p class="muted">The monitors show the public screens: GDI 1 → TV7, GDI 2 → TV8 and GDI 3 → TV9, each as the tote console sends it, with a mixed venue cycled in. The other screens show one venue each: TV1–TV3 the main venue of GDI 1–3, and TV4–TV6 the venue mixed onto GDI 1–3 (split screen).</p>
+      <div id="launcher-mappings" class="launcher-mappings"><span>Waiting for launcher status…</span></div>
+      <div class="split-display-link"><a class="preview" href="{{ url_for('display_all') }}" target="_blank">Open active venues in split screen</a></div>
+      <div class="launcher-meta"><span>Browser <strong id="launcher-browser">—</strong></span><span>Last checked <strong id="launcher-checked">Never</strong></span></div>
+      <div id="launcher-warning" class="alert error" hidden></div>
+    </section>
+
+    <section>
+      <div class="section-heading"><div><p class="eyebrow">Displays</p><h2>Fixed GDI channels</h2></div><button id="refresh" class="secondary">Refresh</button></div>
+      <div id="channels" class="channel-grid"></div>
+      <div class="channels-save-bar"><span id="channels-save-state">Display names and pool selections are saved together.</span><button id="save-channels">Save channels</button></div>
+    </section>
+
+    <section class="two-column">
+      <article class="panel-card">
+        <div class="section-heading"><div><p class="eyebrow">Terminology</p><h2>Pool labels</h2></div><button id="save-labels">Save labels</button></div>
+        <p class="muted">Maps SDL and REcom pool codes to the public labels used on every display.</p>
+        <div id="pool-labels" class="label-grid"></div>
+        <button id="add-label" class="secondary small">Add mapping</button>
+      </article>
+      <article class="panel-card">
+        <p class="eyebrow">Diagnostics</p><h2>Feed capture and replay</h2>
+        <p class="muted">SDL replay remains available for pool-data testing. Direct tote coverage, diagnostic-only market odds, REcom UDP health and per-GDI caches are shown below. Missing upstream financial fields are not invented.</p>
+        <div class="replay-row"><select id="capture-file"><option value="">No captures</option></select><select id="replay-speed"><option value="1">1×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="50">50×</option></select></div>
+        <div class="button-row"><button id="start-replay">Start replay</button><button id="stop-replay" class="secondary">Stop</button></div>
+        <pre id="diagnostics">Waiting for diagnostics…</pre>
+      </article>
+    </section>
+  </main>
+
+  <template id="channel-template">
+    <article class="channel-card">
+      <div class="channel-card-head"><div><span class="color-dot"></span><h3></h3><code></code></div><div class="card-actions"><span>Open fullscreen on</span><div class="fullscreen-targets"><button type="button" class="secondary small" data-tv-target="tv7">TV7</button><button type="button" class="secondary small" data-tv-target="tv8">TV8</button><button type="button" class="secondary small" data-tv-target="tv9">TV9</button></div><a class="preview" target="_blank">Open tab</a></div></div>
+      <div class="form-grid">
+        <label>Channel name<input data-field="name" maxlength="80"></label>
+        <label>GDI mapping<input data-field="mapping" readonly></label>
+        <label>Current cache<input data-field="current" readonly value="Waiting for selected feed"></label>
+      </div>
+      <fieldset class="pool-visibility">
+        <div class="pool-visibility-heading"><div><strong>Displayed pools</strong><span>Applies to this TV only. SDL fallback is off by default and fills missing REcom/upstream probables only.</span><span>All/None changes visibility only. Pick pools remain totals/results only. Existing HK ESI sourcing is unchanged.</span></div><div><button type="button" class="secondary small" data-pools-action="all">All</button><button type="button" class="secondary small" data-pools-action="none">None</button></div></div>
+        <div class="pool-check-grid" data-field="pools"></div>
+      </fieldset>
+    </article>
+  </template>
+  <script>window.TOTE_CSRF = {{ csrf_token|tojson }};</script>
+  <script src="{{ url_for('static', filename='js/panel.js', v=asset_version) }}" defer></script>
+</body>
+</html>

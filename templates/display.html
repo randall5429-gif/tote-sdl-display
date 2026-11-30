@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>{{ channel_id }} | RSTC Tote Display</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/display.css', v=asset_version) }}">
+</head>
+<body>
+  <main id="display" class="standby" data-channel="{{ channel_id }}">
+    <header class="display-header">
+      <div class="venue-brand"><img src="{{ url_for('static', filename='img/rstc-logo.png') }}" alt="RSTC crest"><div><div class="venue-meta"><span id="venue-kicker">Royal Sabah Turf Club</span><b id="channel-marker" class="channel-marker">TV</b></div><h1 id="venue">RSTC</h1></div></div>
+      <div class="race-block" hidden><span id="countdown" hidden><b id="countdown-minutes">&mdash;</b><span class="countdown-label"><span id="countdown-unit">Minutes</span> to</span></span><strong><span class="race-label">RACE</span><b id="race-number">&mdash;</b></strong></div>
+      <div class="clock-block"><span>Local time</span><time id="clock">--:--</time></div>
+    </header>
+    <div id="warning" class="warning" hidden></div>
+    <section id="screen" class="screen"><div class="empty-state standby-card"><img src="{{ url_for('static', filename='img/rstc-logo.png') }}" alt="RSTC crest"><h2>Royal Sabah Turf Club</h2><p>No meeting currently assigned</p></div></section>
+    <footer><span id="page-label">Standby</span><span id="page-count"></span><span id="updated">Ready for racing</span></footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/display.js', v=asset_version) }}" defer></script>
+</body>
+</html>

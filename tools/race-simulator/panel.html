@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race Simulator</title>
+<style>
+  :root {
+    --bg:#0d1117; --panel:#161b22; --panel-2:#1c2330; --line:#2a3342; --text:#e6edf3; --muted:#8b98a9;
+    --accent:#38bdf8; --good:#3fb950; --warn:#d29922; --bad:#f85149; --info:#58a6ff; --results:#a371f7;
+    --tv1:#38bdf8; --tv2:#f05a78; --tv3:#4ade80;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  button { background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  button:hover { border-color:var(--muted); }
+  button.primary { background:#1f6feb; border-color:#1f6feb; font-weight:600; }
+  button.go { background:#238636; border-color:#238636; font-weight:600; }
+  button.stop { background:#9e6a03; border-color:#9e6a03; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=text], input[type=number], select { background:#0d1117; border:1px solid var(--line); border-radius:5px; padding:4px 6px; min-width:0; }
+  input[type=number] { width:74px; }
+  a { color:var(--accent); }
+  header.top { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header.top h1 { font-size:18px; margin:0; }
+  header.top .meta { color:var(--muted); font-size:12px; }
+  header.top .actions { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; align-items:center; }
+  main { padding:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px; align-items:start; }
+  .card { background:var(--panel); border:1px solid var(--line); border-top:4px solid var(--tv); border-radius:10px; overflow:hidden; }
+  .card[data-gdi="1"] { --tv:var(--tv1); } .card[data-gdi="2"] { --tv:var(--tv2); } .card[data-gdi="3"] { --tv:var(--tv3); }
+  .card-head { display:flex; align-items:center; gap:10px; padding:10px 12px; }
+  .chip { font-size:12px; font-weight:700; color:#0d1117; background:var(--tv); border-radius:4px; padding:2px 7px; white-space:nowrap; }
+  .card-head h2 { font-size:16px; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .phase { font-size:12px; font-weight:700; border-radius:999px; padding:2px 10px; border:1px solid currentColor; white-space:nowrap; }
+  .phase.betting { color:var(--good); } .phase.running { color:var(--warn); } .phase.results { color:var(--results); } .phase.finished { color:var(--muted); }
+  .switch { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); white-space:nowrap; }
+  .mix { padding:6px 12px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
+  .mix .onair { color:#0d1117; background:var(--good); border-radius:4px; padding:1px 6px; font-weight:700; }
+  .mix .offair { color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:0 6px; font-weight:700; }
+  .preview { position:relative; aspect-ratio:4/3; background:#000; overflow:hidden; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .preview iframe { position:absolute; left:0; top:0; width:800px; height:600px; border:0; transform-origin:0 0; pointer-events:none; }
+  .readback { padding:8px 12px; font-size:12px; color:var(--muted); display:grid; gap:3px; }
+  .readback strong { color:var(--text); font-weight:600; }
+  .readback .stale { color:var(--bad); font-weight:700; }
+  .readback .bad { color:var(--warn); }
+  .officiate { padding:10px 12px; border-top:1px solid var(--line); background:var(--panel-2); display:grid; gap:10px; }
+  .status-line { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .status-line .clock { font-size:28px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .status-line .status-text { color:var(--muted); }
+  .buttons { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .card:not([data-phase="betting"]) .only-betting,
+  .card:not([data-phase="running"]) .only-running,
+  .card:not([data-phase="results"]):not([data-phase="finished"]) .only-results,
+  .card:not([data-phase="finished"]) .only-finished { display:none !important; }
+  .result-form { display:grid; gap:8px; border:1px dashed var(--line); border-radius:8px; padding:10px; }
+  .result-form[hidden] { display:none; }
+  .order { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .order label { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  td input[type=number] { width:88px; }
+  td input[type=text] { width:100%; }
+  tr.scratched td { color:var(--bad); text-decoration:line-through; }
+  tr.fav td:first-child::after { content:" ★"; color:#f2cc60; }
+  .auto { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:8px 12px; border-top:1px solid var(--line); font-size:13px; }
+  .auto label { display:flex; align-items:center; gap:4px; }
+  .auto input[type=number] { width:62px; }
+  details { border-top:1px solid var(--line); }
+  details > summary { padding:8px 12px; cursor:pointer; color:var(--muted); font-weight:600; }
+  details > .body { padding:4px 12px 12px; display:grid; gap:8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  .row label { display:flex; align-items:center; gap:6px; font-size:13px; }
+  .hint { color:var(--muted); font-size:12px; margin:0; }
+  .log { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; }
+  .log h3 { margin:0; padding:10px 12px; font-size:14px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; }
+  .log h3 label { font-weight:400; font-size:12px; color:var(--muted); display:flex; gap:4px; align-items:center; }
+  .log ol { list-style:none; margin:0; padding:0; max-height:340px; overflow:auto; font-size:12.5px; }
+  .log li { display:grid; grid-template-columns:70px 44px 1fr; gap:8px; padding:4px 12px; border-bottom:1px solid #1d2430; }
+  .log li time { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .log li .tag { font-weight:700; }
+  .log li.action { color:var(--text); } .log li.display { color:#9ad8ff; } .log li.warn { color:#f2cc60; } .log li.info { color:var(--muted); }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#3d1d1d; border:1px solid var(--bad); padding:8px 14px; border-radius:8px; display:none; z-index:10; }
+  @media (max-width:420px) { main { padding:10px; } .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Race Simulator</h1>
+    <div class="meta" id="meta">Connecting…</div>
+  </div>
+  <div class="actions">
+    <button class="primary" data-windows="public" title="TV7-TV9: GDI 1-3 as sent to the public, a mixed venue cycled in">Open public TVs (TV7–9)</button>
+    <button data-windows="individual" title="TV1-TV3: main venue of GDI 1-3; TV4-TV6: the venue mixed onto GDI 1-3">Open individual TVs (TV1–6)</button>
+    <button data-windows="split" title="TV1-TV6 in one window">Open split-view window</button>
+    <button data-windows="close">Close windows</button>
+    <span class="meta" id="links"></span>
+  </div>
+</header>
+<main>
+  <div class="grid" id="grid"></div>
+  <section class="log">
+    <h3>Event log
+      <label><input type="checkbox" id="log-display" checked> display changes</label>
+      <label><input type="checkbox" id="log-info"> feed details</label>
+    </h3>
+    <ol id="log"></ol>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<template id="card-template">
+  <section class="card">
+    <div class="card-head">
+      <span class="chip"></span>
+      <h2 data-ref="title"></h2>
+      <span class="phase" data-ref="phase"></span>
+      <label class="switch"><input type="checkbox" data-setting="sending"> Feed</label>
+    </div>
+    <div class="mix" data-ref="mix" hidden></div>
+    <div class="preview"><iframe title="TV preview" tabindex="-1"></iframe></div>
+    <div class="readback" data-ref="readback"></div>
+    <div class="officiate">
+      <div class="status-line"><span class="clock" data-ref="clock"></span><span class="status-text" data-ref="status"></span></div>
+      <div class="buttons">
+        <button class="only-betting" data-act="countdown" data-delta="-1">−1 min</button>
+        <button class="only-betting" data-act="countdown" data-delta="1">+1 min</button>
+        <button class="only-betting" data-act="countdown" data-minutes="0">Post now</button>
+        <button class="stop only-betting" data-act="close_betting">Close betting · race off</button>
+        <button class="only-running" data-act="random_result">Random finish by odds</button>
+        <button class="go only-results" data-act="next_race">Next race ▸</button>
+        <button class="only-results" data-act="amend">Amend result</button>
+        <button class="only-finished" data-act="restart">Restart meeting at race 1</button>
+      </div>
+      <div class="result-form" data-ref="resultForm" hidden>
+        <div class="order" data-ref="order"></div>
+        <label class="row"><input type="checkbox" data-ref="noRace"> No race (all bets refunded)</label>
+        <table data-ref="dividends">
+          <thead><tr><th>Pool</th><th>Selection</th><th>Dividend RM</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint">Dividends are suggested from the bets on the winning selections (return on the pool's stake: Win/Place RM5, exotics RM2); edit any value before declaring.</p>
+        <div class="buttons">
+          <button class="go" data-act="declare">Declare official result</button>
+          <button data-act="cancel_amend" data-ref="cancelAmend" hidden>Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="auto">
+      <label><input type="checkbox" data-auto="enabled"> <strong>Auto-officiate</strong></label>
+      <label>betting <input type="number" min="5" data-auto="betting_secs">s</label>
+      <label>running <input type="number" min="5" data-auto="running_secs">s</label>
+      <label>results <input type="number" min="5" data-auto="results_secs">s</label>
+    </div>
+    <details>
+      <summary>Meeting setup</summary>
+      <div class="body">
+        <div class="row">
+          <label>Venue <input type="text" data-meeting="venue" size="16"></label>
+          <label>Race <input type="number" min="1" max="99" data-meeting="race"></label>
+          <label>of <input type="number" min="1" max="99" data-meeting="races_total"></label>
+          <label>Runners <input type="number" min="2" max="18" data-meeting="runners"></label>
+        </div>
+        <div class="row">
+          <label>SDL meeting name <input type="text" data-meeting="sdl_meet_name" size="22" maxlength="30"></label>
+        </div>
+        <div class="row">
+          <button class="primary" data-act="apply">Apply</button>
+          <label>Betting opens with <input type="number" min="0" max="99" data-setting="default_minutes"> min to post</label>
+        </div>
+        <p class="hint">Changing the venue works like the console switching this GDI to another meeting: the TV follows the new venue after up to 60 s (in case the console is only starting a mix). A new venue, race or field size starts a fresh betting market. Leave the SDL name empty for a venue without SDL. HK Direct uses SDL’s “RSTC HK ESI”: the TV takes its probables and Pool Totals from SDL and its results from REcom.</p>
+        <div class="row">
+          <label>On air for <input type="number" min="3" max="3600" data-setting="airtime"> s per turn</label>
+          <button data-act="add_venue">Mix another venue onto this TV</button>
+          <button data-act="remove" data-ref="removeVenue">Remove from this TV</button>
+        </div>
+        <p class="hint">When several venues share a TV, the console shows each for its airtime in turn (27/9: Hk Local Pool ~30 s, HK Direct ~10 s). The TV follows every switch; the other venues keep racing in the background.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Runners &amp; odds</summary>
+      <div class="body">
+        <div class="row">
+          <button data-act="randomise">Reshuffle odds</button>
+          <label><input type="checkbox" data-setting="drift"> Odds drift while betting</label>
+        </div>
+        <table data-ref="runners">
+          <thead><tr><th>#</th><th>Win</th><th>Place</th><th>Scratched</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint">Type a Win probable to re-weight a runner; the whole market re-normalises. Scratched runners show “-” and drop out of exotics.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Pools &amp; paging</summary>
+      <div class="body">
+        <table data-ref="pools">
+          <thead><tr><th>Pool</th><th>On</th><th>Actual RM<br><small>SDL</small></th><th>Guarantee RM</th><th>Carry-in RM</th><th>REcom shows</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <table data-ref="picks">
+          <thead><tr><th>Pick pool</th><th>First leg races</th><th>Running</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint">A Pick pool takes bets until its first leg goes off (REcom lists it on that race’s Pool Totals page, SDL sends its total under that race) and pays on its last leg, e.g. Pick 3 from race 1 = legs 1-3. Scratched runners in a leg also count as winners, so a scratching multiplies the Pick 3 rows (Toowoomba 26/9: 60 rows); Pick 4 then goes out without a selection, as REcom sent it. A pool nobody hits carries over. REcom and SDL send no Pick probables.</p>
+        <div class="row">
+          <label>Turnover × <input type="number" step="0.5" min="0" data-setting="turnover"></label>
+          <label><input type="checkbox" data-setting="send_pools_page"> Send Pool Totals page</label>
+          <label>Result parts <input type="number" step="1" min="1" data-setting="part_delay">s apart</label>
+          <label>First bets <input type="number" step="5" min="0" data-setting="money_delay">s after a race opens</label>
+        </div>
+        <p class="hint">REcom shows the guarantee until the actual (sent over SDL) overtakes it; the TV then shows “RM 2,000 (92)”. Win/Pla totals and carry-ins go out on REcom’s Odds page, exotic ones in each page footer. FCT, EXA and TRF get Lowest Probables pages, QAT its “Qat Pays” page. Live REcom sent its own Pool Totals page on 26/9 but not on 27/9, so it is off by default; the TV shows a Pool Totals page either way, built from the totals REcom and SDL send. More than five dividend rows split the result into “More to Come” parts; the TV only switches to results once the final “End” part arrives.</p>
+      </div>
+    </details>
+  </section>
+</template>
+
+<script>
+(() => {
+  const grid = document.getElementById("grid");
+  const cards = new Map();
+  const drafts = new Map();   // gdi -> {order, no_race, dividends, amending}
+  const STATUSES = ["OFFICIAL", "REFUNDED", "NO_PRICE", "CARRYOVER"];
+  let state = null;
+  let clockOffset = 0;
+
+  const $ = (root, ref) => root.querySelector(`[data-ref="${ref}"]`);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const rm = cents => cents == null ? "" : (cents / 100).toFixed(2);
+  const editing = el => el === document.activeElement || el.dataset.dirty === "1";
+  const setValue = (el, value) => { if (el && !editing(el)) { if (el.type === "checkbox") el.checked = !!value; else el.value = value ?? ""; } };
+  const mmss = seconds => { seconds = Math.max(0, Math.round(seconds)); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; };
+
+  function toast(message) {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.style.display = "block";
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { el.style.display = "none"; }, 4000);
+  }
+
+  async function post(path, body = {}) {
+    const response = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+    return payload;
+  }
+
+  // Every card is one meeting (venue); several can share a TV/GDI when the
+  // console mixes venues on it.
+  async function act(id, action, body = {}) {
+    try {
+      const result = await post(`/api/meeting/${id}/${action}`, body);
+      await refresh();
+      return result;
+    } catch (error) {
+      toast(error.message);
+      throw error;
+    }
+  }
+
+  function draftFor(id) {
+    if (!drafts.has(id)) drafts.set(id, {order:["", "", "", ""], no_race:false, dividends:[], amending:false});
+    return drafts.get(id);
+  }
+
+  async function suggest(id, random = false) {
+    const draft = draftFor(id);
+    const result = await act(id, "suggest_result", {order: draft.order.filter(Boolean), no_race: draft.no_race, random});
+    if (random) draft.order = [...result.order.map(String), "", "", "", ""].slice(0, 4);
+    draft.dividends = result.dividends;
+    renderResultForm(cards.get(id), meetingFor(id), true);
+  }
+
+  const meetingFor = id => state?.meetings.find(m => m.id === id);
+  // The display server on the same host the panel was opened from, so TV
+  // previews and links also work from another device on the network.
+  const displayBase = () => state?.display_port
+    ? `${location.protocol}//${location.hostname}:${state.display_port}`
+    : state.display_base;
+  // The browser build (GitHub Pages) runs the simulator and display server
+  // inside this page and serves the TVs as tv.html; see web/sim-client.js.
+  const web = window.TOTE_WEB || null;
+  const tvUrl = (tv, preview = false) => web
+    ? web.tvUrl(tv, preview)
+    : `${displayBase()}/display/tv${tv}${preview ? "?preview=1" : ""}`;
+  const allUrl = () => web ? web.allUrl() : `${displayBase()}/display/all`;
+  // Individual screens: the first venue of each GDI appears on that GDI's TV
+  // (TV1-TV3); a venue the console mixes in beside it is split out onto that
+  // GDI's mixed-venue TV (TV4-TV6). Public screens: TV7-TV9 show GDI 1-3 as
+  // sent, cycling a mix.
+  const leadsTv = meeting => state.meetings.find(m => m.gdi === meeting.gdi)?.id === meeting.id;
+  const tvFor = meeting => leadsTv(meeting) ? meeting.gdi : meeting.gdi + 3;
+  const publicTv = gdi => gdi + 6;
+
+  function buildCard(meeting) {
+    const node = document.getElementById("card-template").content.firstElementChild.cloneNode(true);
+    const id = meeting.id;
+    const gdi = meeting.gdi;
+    node.dataset.gdi = gdi;
+    node.dataset.id = id;
+    const tv = tvFor(meeting);
+    node.querySelector(".chip").textContent = (tv === gdi ? `TV${gdi} · GDI ${gdi}` : `TV${tv} · mixed on GDI ${gdi}`)
+      + ` · public TV${publicTv(gdi)}`;
+    const preview = node.querySelector(".preview");
+    const frame = node.querySelector("iframe");
+    frame.src = tvUrl(tv, true);
+    new ResizeObserver(() => { frame.style.transform = `scale(${preview.clientWidth / 800})`; }).observe(preview);
+
+    node.addEventListener("click", async event => {
+      const button = event.target.closest("button[data-act]");
+      if (!button) return;
+      const action = button.dataset.act;
+      const draft = draftFor(id);
+      if (action === "countdown") {
+        const body = button.dataset.minutes != null ? {minutes:Number(button.dataset.minutes)} : {delta_minutes:Number(button.dataset.delta)};
+        await act(id, "countdown", body);
+      } else if (action === "random_result") {
+        await suggest(id, true);
+      } else if (action === "amend") {
+        const current = meetingFor(id);
+        draft.amending = true;
+        draft.order = [...(current.result?.order || []).map(String), "", "", "", ""].slice(0, 4);
+        draft.no_race = !!current.result?.no_race;
+        draft.dividends = JSON.parse(JSON.stringify(current.result?.dividends || []));
+        renderResultForm(node, current, true);
+      } else if (action === "cancel_amend") {
+        draft.amending = false;
+        renderResultForm(node, meetingFor(id), true);
+      } else if (action === "declare") {
+        await act(id, "declare", {order:draft.order.filter(Boolean), no_race:draft.no_race, dividends:draft.no_race ? [] : draft.dividends});
+        drafts.delete(id);
+      } else if (action === "apply") {
+        const body = {};
+        node.querySelectorAll("[data-meeting]").forEach(input => { body[input.dataset.meeting] = input.value; input.dataset.dirty = ""; });
+        await act(id, "apply", body);
+        drafts.delete(id);
+      } else if (action === "restart") {
+        await act(id, "apply", {race:1});
+        drafts.delete(id);
+      } else if (action === "next_race") {
+        await act(id, "next_race");
+        drafts.delete(id);
+      } else if (action === "add_venue") {
+        try {
+          await post(`/api/tv/${gdi}/add_venue`, {});
+          await refresh();
+        } catch (error) { toast(error.message); }
+      } else if (action === "remove") {
+        await act(id, "remove");
+        drafts.delete(id);
+      } else {
+        await act(id, action);
+      }
+    });
+
+    node.querySelectorAll("[data-meeting]").forEach(input => input.addEventListener("input", () => { input.dataset.dirty = "1"; }));
+    node.querySelectorAll("[data-setting]").forEach(input => input.addEventListener("change", () => {
+      act(id, "settings", {[input.dataset.setting]: input.type === "checkbox" ? input.checked : Number(input.value)});
+    }));
+    node.querySelectorAll("[data-auto]").forEach(input => input.addEventListener("change", () => {
+      act(id, "settings", {auto:{[input.dataset.auto]: input.type === "checkbox" ? input.checked : Number(input.value)}});
+    }));
+
+    $(node, "runners").addEventListener("change", event => {
+      const input = event.target;
+      const runner = Number(input.closest("tr").dataset.runner);
+      if (input.dataset.field === "scratched") act(id, "runner", {runner, scratched:input.checked});
+      if (input.dataset.field === "win" && Number(input.value) > 0) act(id, "runner", {runner, win:Number(input.value)});
+    });
+    $(node, "pools").addEventListener("change", event => {
+      const input = event.target;
+      const code = input.closest("tr").dataset.code;
+      if (input.dataset.field === "enabled") act(id, "settings", {pools_enabled:{[code]: input.checked}});
+      if (input.dataset.field === "total") act(id, "settings", {pool_totals:{[code]: Number(input.value)}});
+      if (input.dataset.field === "carry") act(id, "settings", {carry_ins:{[code]: Number(input.value)}});
+      if (input.dataset.field === "guarantee") act(id, "settings", {guarantees:{[code]: Number(input.value)}});
+    });
+    $(node, "picks").addEventListener("change", event => {
+      const input = event.target;
+      if (input.dataset.field !== "first_legs") return;
+      input.dataset.dirty = "";
+      act(id, "settings", {pick_schedule:{[input.closest("tr").dataset.code]: input.value}});
+    });
+
+    const form = $(node, "resultForm");
+    form.addEventListener("change", event => {
+      const draft = draftFor(id);
+      const input = event.target;
+      if (input.dataset.position != null) {
+        draft.order[Number(input.dataset.position)] = input.value;
+        suggest(id);
+      } else if (input === $(node, "noRace")) {
+        draft.no_race = input.checked;
+        renderResultForm(node, meetingFor(id), true);
+      } else if (input.dataset.row != null) {
+        const row = draft.dividends[Number(input.dataset.row)];
+        if (input.dataset.field === "amount") row.amount = input.value === "" ? null : Math.round(Number(input.value) * 100);
+        if (input.dataset.field === "combination") row.combination = input.value;
+        if (input.dataset.field === "status") row.status = input.value;
+      }
+    });
+
+    // Keep cards grouped by TV. Inserting (not moving) existing cards keeps
+    // their preview iframes from reloading.
+    const later = [...grid.children].find(card => Number(card.dataset.gdi) > gdi);
+    grid.insertBefore(node, later || null);
+    cards.set(id, node);
+    return node;
+  }
+
+  function renderResultForm(node, meeting, force = false) {
+    const draft = draftFor(meeting.id);
+    const form = $(node, "resultForm");
+    const show = meeting.phase === "running" || draft.amending;
+    form.hidden = !show;
+    $(node, "cancelAmend").hidden = !draft.amending;
+    if (!show) return;
+    const active = meeting.runners.filter(r => !r.scratched).map(r => String(r.runner));
+    const orderKey = `${meeting.race}:${active.join(",")}`;
+    const orderRoot = $(node, "order");
+    if (force || orderRoot.dataset.key !== orderKey) {
+      orderRoot.dataset.key = orderKey;
+      orderRoot.innerHTML = ["1st", "2nd", "3rd", "4th"].map((label, index) => (
+        `<label>${label}<select data-position="${index}"><option value="">—</option>${
+          active.map(r => `<option value="${r}"${draft.order[index] === r ? " selected" : ""}>${r}</option>`).join("")
+        }</select></label>`
+      )).join("");
+    }
+    const noRace = $(node, "noRace");
+    noRace.checked = draft.no_race;
+    const table = $(node, "dividends");
+    table.hidden = draft.no_race;
+    if (!force) return;
+    const labels = state.pool_labels;
+    table.querySelector("tbody").innerHTML = draft.dividends.length ? draft.dividends.map((row, index) => `
+      <tr>
+        <td>${esc(row.code === "TFC" ? "TFC (EXA)" : row.code)}</td>
+        <td><input type="text" data-row="${index}" data-field="combination" value="${esc(row.combination)}"></td>
+        <td><input type="number" step="0.01" min="0" data-row="${index}" data-field="amount" value="${rm(row.amount)}"></td>
+        <td><select data-row="${index}" data-field="status">${STATUSES.map(s => `<option${s === row.status ? " selected" : ""}>${s}</option>`).join("")}</select></td>
+      </tr>`).join("") : `<tr><td colspan="4" class="hint">Pick at least 1st and 2nd to price the result.</td></tr>`;
+  }
+
+  function renderRunners(node, meeting) {
+    const tbody = $(node, "runners").querySelector("tbody");
+    const key = `${meeting.race}:${meeting.runners.length}:${meeting.venue}`;
+    if (tbody.dataset.key !== key) {
+      tbody.dataset.key = key;
+      tbody.innerHTML = meeting.runners.map(r => `
+        <tr data-runner="${r.runner}">
+          <td>${r.runner}</td>
+          <td><input type="number" min="5" data-field="win"></td>
+          <td data-field="place"></td>
+          <td><input type="checkbox" data-field="scratched"></td>
+        </tr>`).join("");
+    }
+    meeting.runners.forEach(r => {
+      const row = tbody.querySelector(`tr[data-runner="${r.runner}"]`);
+      if (!row) return;
+      row.classList.toggle("scratched", r.scratched);
+      row.classList.toggle("fav", r.favourite);
+      setValue(row.querySelector('[data-field="win"]'), r.scratched ? "" : r.win);
+      row.querySelector('[data-field="win"]').disabled = r.scratched || meeting.phase !== "betting";
+      row.querySelector('[data-field="place"]').textContent = r.scratched ? "-" : r.place;
+      setValue(row.querySelector('[data-field="scratched"]'), r.scratched);
+    });
+  }
+
+  function renderPools(node, meeting) {
+    const tbody = $(node, "pools").querySelector("tbody");
+    if (!tbody.children.length) {
+      tbody.innerHTML = meeting.pools.map(p => `
+        <tr data-code="${p.code}">
+          <td>${p.code === "TFC" ? "TFC (EXA)" : p.code}${p.feature ? " ◆" : ""} <small class="hint">RM${p.stake}</small></td>
+          <td><input type="checkbox" data-field="enabled"></td>
+          <td><input type="number" step="0.01" min="0" data-field="total"></td>
+          <td><input type="number" step="1" min="0" data-field="guarantee"></td>
+          <td><input type="number" step="0.01" min="0" data-field="carry"></td>
+          <td data-field="displayed"></td>
+        </tr>`).join("");
+    }
+    meeting.pools.forEach(p => {
+      const row = tbody.querySelector(`tr[data-code="${p.code}"]`);
+      setValue(row.querySelector('[data-field="enabled"]'), p.enabled);
+      setValue(row.querySelector('[data-field="total"]'), rm(p.total));
+      setValue(row.querySelector('[data-field="guarantee"]'), p.guarantee ? p.guarantee / 100 : "");
+      setValue(row.querySelector('[data-field="carry"]'), rm(p.carry_in));
+      const shown = Math.trunc(p.displayed / 100).toLocaleString("en-MY");
+      row.querySelector('[data-field="displayed"]').textContent = p.displayed > p.total
+        ? `${shown} (${Math.trunc(p.total / 100).toLocaleString("en-MY")})` : shown;
+    });
+  }
+
+  function renderPicks(node, meeting) {
+    const tbody = $(node, "picks").querySelector("tbody");
+    if (!tbody.children.length) {
+      tbody.innerHTML = meeting.picks.map(p => `
+        <tr data-code="${p.code}">
+          <td>${p.code} <small class="hint">${p.legs} legs · RM2</small></td>
+          <td><input type="text" size="8" placeholder="off" data-field="first_legs"></td>
+          <td data-field="running"></td>
+        </tr>`).join("");
+      tbody.querySelectorAll("input").forEach(input => input.addEventListener("input", () => { input.dataset.dirty = "1"; }));
+    }
+    meeting.picks.forEach(p => {
+      const row = tbody.querySelector(`tr[data-code="${p.code}"]`);
+      setValue(row.querySelector('[data-field="first_legs"]'), p.first_legs.join(", "));
+      row.querySelector('[data-field="running"]').innerHTML = p.running.length ? p.running.map(r =>
+        `legs ${r.first}-${r.last}: RM ${Math.trunc(r.total / 100).toLocaleString("en-MY")}${r.open ? " · betting" : ""}${
+          r.winners.length ? ` · won ${esc(r.winners.map(w => w ?? "no race").join(", "))}` : ""}`
+      ).join("<br>") : '<span class="hint">—</span>';
+    });
+  }
+
+  function renderReadback(node, meeting) {
+    const view = state.displays[String(tvFor(meeting))];
+    const checks = Object.entries(state.validation[String(meeting.id)] || {});
+    const failing = checks.filter(([, check]) => !check.ok);
+    let display;
+    if (!view) display = "Display server: waiting…";
+    else if (!view.ok) display = `<span class="stale">Display server unreachable</span> ${esc(view.error)}`;
+    else {
+      const mode = view.stale ? `<span class="stale">STALE</span>` : view.loading ? "waiting for pages" : view.mode === "results" ? "showing results" : "odds rotation";
+      display = `TV shows <strong>${esc(view.venue || "—")} · Race ${esc(view.race ?? "—")}</strong> · ${mode} · ${view.page_titles.length} page${view.page_titles.length === 1 ? "" : "s"}${
+        view.page_titles.length ? `: ${esc(view.page_titles.join(", "))}` : ""}`;
+    }
+    const decoder = !checks.length ? "Decoder check: nothing sent yet"
+      : failing.length ? `<span class="bad">Decoder check: ${failing.map(([kind, check]) => `${esc(kind)} – ${esc(check.problems.join("; "))}`).join(" · ")}</span>`
+      : `Decoder check: ${checks.length} page type${checks.length === 1 ? "" : "s"} OK`;
+    const extras = [];
+    const shared = state.displays[String(publicTv(meeting.gdi))];
+    if (shared?.ok) {
+      extras.push(String(shared.mix_mode || "").startsWith("cycle")
+        ? `Public TV${publicTv(meeting.gdi)} cycles ${esc((shared.mix_venues || []).join(" + "))}${shared.mix_mode === "cycle:result" ? " · new result on air" : ""}`
+        : `Public TV${publicTv(meeting.gdi)} shows ${esc(shared.venue || "—")} · Race ${esc(shared.race ?? "—")}`);
+    }
+    if (view?.ok && view.brackets?.length) extras.push(`Guarantee shown: ${esc(view.brackets.join(" · "))}`);
+    if (view?.ok && view.carry_ins?.length) extras.push(`Carry-in shown: ${esc(view.carry_ins.join(" · "))}`);
+    $(node, "readback").innerHTML = `<div>${display}</div>${extras.map(text => `<div>${text}</div>`).join("")}<div>${decoder}</div>`;
+  }
+
+  function renderClock(node, meeting) {
+    const now = (Date.now() + clockOffset) / 1000;
+    const clock = $(node, "clock");
+    const status = $(node, "status");
+    if (!meeting.sending) {
+      clock.textContent = "Feed off";
+      status.textContent = "REcom is silent on this GDI; the TV keeps its last pages and turns stale after 60 s.";
+      return;
+    }
+    if (meeting.phase === "betting") {
+      const left = meeting.post_at - now;
+      clock.textContent = mmss(left);
+      const noMoney = meeting.money_at > now
+        ? ` · no money yet, so only the empty Odds page is sent (first bets in ${Math.ceil(meeting.money_at - now)}s)` : "";
+      status.textContent = left > 0 ? `to post · REcom sends “${meeting.minutes_to_race} ${meeting.minutes_to_race === 1 ? "Minute" : "Minutes"} To Race”${noMoney}${meeting.auto.enabled ? " · closes automatically at post" : ""}`
+        : "post time reached · betting still open until you close it";
+    } else if (meeting.phase === "running") {
+      clock.textContent = mmss(now - meeting.phase_since);
+      status.textContent = meeting.auto.enabled ? `race running · result declared after ${meeting.auto.running_secs}s` : "race running · enter the finishing order below";
+    } else if (meeting.phase === "results" || meeting.phase === "finished") {
+      clock.textContent = mmss(now - meeting.phase_since);
+      const parts = meeting.parts_total > 1 ? ` · part ${meeting.parts_released}/${meeting.parts_total}${meeting.parts_released < meeting.parts_total ? " (More to Come)" : " (End)"}` : "";
+      const order = meeting.result?.no_race ? "NO RACE" : (meeting.result?.order || []).join("-");
+      status.textContent = meeting.phase === "finished" ? `meeting complete · last result ${order}` : `since result ${order}${parts}`;
+    }
+  }
+
+  function renderMix(node, meeting) {
+    const mix = $(node, "mix");
+    const removeButton = $(node, "removeVenue");
+    if (removeButton) removeButton.hidden = meeting.mix_size < 2;
+    mix.hidden = meeting.mix_size < 2;
+    if (mix.hidden) return;
+    const others = state.meetings.filter(m => m.gdi === meeting.gdi && m.id !== meeting.id).map(m => m.venue);
+    const left = Math.max(0, Math.ceil(meeting.airtime - ((Date.now() + clockOffset) / 1000 - meeting.on_air_since)));
+    // Once the display recognises the mix, the public TV cycles both venues.
+    const cycling = String(state.displays[String(publicTv(meeting.gdi))]?.mix_mode || "").startsWith("cycle");
+    const where = `TV${tvFor(meeting)}${cycling ? ` · public TV${publicTv(meeting.gdi)} cycles both venues` : ""}`;
+    mix.innerHTML = meeting.on_air
+      ? `<span class="onair">ON AIR</span> on GDI ${meeting.gdi} · console switches to ${esc(others.join(", "))} in ${left}s · the display keeps this venue on ${where}`
+      : `<span class="offair">OFF AIR</span> GDI ${meeting.gdi} shows ${esc(others.join(", "))} · this venue keeps racing and stays on ${where}`;
+  }
+
+  function renderCard(meeting) {
+    const node = cards.get(meeting.id) || buildCard(meeting);
+    node.dataset.phase = meeting.phase;
+    renderMix(node, meeting);
+    setValue(node.querySelector('[data-setting="airtime"]'), meeting.airtime);
+    $(node, "title").textContent = `${meeting.venue} · Race ${meeting.race} of ${meeting.races_total}`;
+    const phase = $(node, "phase");
+    const labels = {betting:"Betting open", running:"Race running", results:"Official result", finished:"Meeting complete"};
+    phase.textContent = labels[meeting.phase] || meeting.phase;
+    phase.className = `phase ${meeting.phase}`;
+    setValue(node.querySelector('[data-setting="sending"]'), meeting.sending);
+    setValue(node.querySelector('[data-setting="drift"]'), meeting.drift);
+    setValue(node.querySelector('[data-setting="send_pools_page"]'), meeting.send_pools_page);
+    setValue(node.querySelector('[data-setting="turnover"]'), meeting.turnover);
+    setValue(node.querySelector('[data-setting="part_delay"]'), meeting.part_delay);
+    setValue(node.querySelector('[data-setting="money_delay"]'), meeting.money_delay);
+    setValue(node.querySelector('[data-setting="default_minutes"]'), meeting.default_minutes);
+    Object.entries(meeting.auto).forEach(([key, value]) => setValue(node.querySelector(`[data-auto="${key}"]`), value));
+    setValue(node.querySelector('[data-meeting="venue"]'), meeting.venue);
+    setValue(node.querySelector('[data-meeting="race"]'), meeting.race);
+    setValue(node.querySelector('[data-meeting="races_total"]'), meeting.races_total);
+    setValue(node.querySelector('[data-meeting="runners"]'), meeting.runner_count);
+    setValue(node.querySelector('[data-meeting="sdl_meet_name"]'), meeting.sdl_meet_name);
+    const draft = draftFor(meeting.id);
+    if (draft.amending && meeting.phase !== "results" && meeting.phase !== "finished") draft.amending = false;
+    const form = $(node, "resultForm");
+    renderResultForm(node, meeting, form.hidden && (meeting.phase === "running" || draft.amending));
+    renderRunners(node, meeting);
+    renderPools(node, meeting);
+    renderPicks(node, meeting);
+    renderReadback(node, meeting);
+    renderClock(node, meeting);
+  }
+
+  function renderLog() {
+    const showDisplay = document.getElementById("log-display").checked;
+    const showInfo = document.getElementById("log-info").checked;
+    document.getElementById("log").innerHTML = state.log
+      .filter(item => (item.level !== "display" || showDisplay) && (item.level !== "info" || showInfo))
+      .map(item => `<li class="${item.level}"><time>${new Date(item.at * 1000).toLocaleTimeString("en-GB")}</time><span class="tag" style="color:var(--tv${item.gdi || ""}, var(--muted))">${item.gdi ? `TV${item.gdi}` : ""}</span><span>${esc(item.text)}</span></li>`)
+      .join("");
+  }
+
+  function render() {
+    const sdl = !state.sdl_endpoint ? "SDL off"
+      : state.sdl.connected ? `SDL → ${state.sdl_endpoint} (${state.sdl.frames} frames)` : `SDL waiting for ${state.sdl_endpoint}`;
+    document.getElementById("meta").textContent = `REcom → ${state.recom_endpoint} · ${sdl} · display server ${web ? "in this browser" : displayBase()} · ${state.sent_pages} pages sent${state.send_errors ? ` · ${state.send_errors} errors` : ""}`;
+    document.getElementById("links").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<a href="${tvUrl(n)}" target="_blank">TV${n}</a>`).join(" · ")
+      + ` · <a href="${allUrl()}" target="_blank">All</a>`;
+    const current = new Set(state.meetings.map(m => m.id));
+    cards.forEach((node, id) => {
+      if (!current.has(id)) {
+        node.remove();
+        cards.delete(id);
+        drafts.delete(id);
+      }
+    });
+    state.meetings.forEach(renderCard);
+    renderLog();
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch(`/api/state?t=${Date.now()}`, {cache:"no-store"});
+      state = await response.json();
+      clockOffset = state.server_time * 1000 - Date.now();
+      render();
+    } catch (error) {
+      document.getElementById("meta").textContent = "Simulator stopped or unreachable · retrying";
+    }
+  }
+
+  document.querySelectorAll("[data-windows]").forEach(button => button.addEventListener("click", async () => {
+    const kind = button.dataset.windows;
+    if (web) {
+      // Opened here, synchronously, so the click still counts as the user
+      // gesture that lets the browser open a window.
+      const message = web.openWindows(kind);
+      if (message) toast(message);
+      return;
+    }
+    try {
+      const result = kind === "close" ? await post("/api/windows/close") : await post("/api/windows/open", {layout:kind});
+      if (result.message && result.message !== "ok" && result.message !== "closed") toast(result.message);
+      refresh();
+    } catch (error) { toast(error.message); }
+  }));
+  document.getElementById("log-display").addEventListener("change", () => state && renderLog());
+  document.getElementById("log-info").addEventListener("change", () => state && renderLog());
+  setInterval(() => {
+    if (!state) return;
+    state.meetings.forEach(m => {
+      const node = cards.get(m.id);
+      if (!node) return;
+      renderClock(node, m);
+      renderMix(node, m);
+    });
+  }, 250);
+  setInterval(refresh, 1000);
+  refresh();
+})();
+</script>
+</body>
+</html>

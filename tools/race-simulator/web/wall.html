@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race Simulator TVs</title>
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+  .wall { display:grid; height:100%; gap:2px; }
+  .tv { position:relative; overflow:hidden; background:#05070b; }
+  .tv iframe { position:absolute; left:0; top:0; width:800px; height:600px; border:0; transform-origin:0 0; }
+  .tv span { position:absolute; right:6px; bottom:4px; z-index:1; color:#9ca3af; font:12px system-ui,sans-serif; pointer-events:none; }
+</style>
+</head>
+<body>
+<main class="wall" id="wall"></main>
+<script>
+(() => {
+  // layout=public: TV7-TV9, what the GDIs send to the public.
+  // layout=individual or split: TV1-TV3 (main venues) over TV4-TV6 (mixed).
+  const layout = new URLSearchParams(location.search).get("layout") || "public";
+  const rows = layout === "public" ? [[7, 8, 9]] : [[1, 2, 3], [4, 5, 6]];
+  const wall = document.getElementById("wall");
+  document.title = layout === "public" ? "Public TVs (TV7–9)" : "Individual TVs (TV1–6)";
+  wall.style.gridTemplateColumns = "repeat(3, 1fr)";
+  wall.style.gridTemplateRows = `repeat(${rows.length}, 1fr)`;
+  const frames = [];
+  rows.flat().forEach(tv => {
+    const cell = document.createElement("div");
+    cell.className = "tv";
+    cell.innerHTML = `<iframe title="TV${tv}" src="tv.html?tv=tv${tv}"></iframe><span>TV${tv}</span>`;
+    wall.appendChild(cell);
+    frames.push(cell);
+  });
+  // Keep each TV at its 4:3 design size, scaled to fit its cell.
+  const fit = () => frames.forEach(cell => {
+    const frame = cell.querySelector("iframe");
+    const scale = Math.min(cell.clientWidth / 800, cell.clientHeight / 600);
+    frame.style.transform = `translate(${(cell.clientWidth - 800 * scale) / 2}px, ${(cell.clientHeight - 600 * scale) / 2}px) scale(${scale})`;
+  });
+  new ResizeObserver(fit).observe(wall);
+  fit();
+})();
+</script>
+</body>
+</html>

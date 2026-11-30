@@ -1,0 +1,66 @@
+REcom / old-VGS UDP test tools
+================================
+
+CONFIRMED ARCHITECTURE
+----------------------
+- REcomDC receives tote data over TCP from 198.51.100.13:9999.
+- REcomDC sends rendered VGS pages as UDP datagrams.
+- Old VGS listens on UDP 1235.
+- The UDP header identifies display 1, 2, or 3 and the payload contains the
+  VGS page segments and drawing commands.
+
+CURRENT SHADOW VALIDATION
+-------------------------
+The main application now runs on the VGS PC and listens on UDP 1236.
+Use REcom01-dual-output-shadow.cfg so REcom sends each GDI to:
+
+- 192.0.2.74:1235 (old VGS)
+- 192.0.2.74:1236 (new display on the same VGS PC)
+
+This is the preferred one-meeting validation setup. The new display connects
+to local TCP2TCP SDL 2 on 127.0.0.1:4002; TCP2TCP connects its remote side to
+203.0.113.100:5002. SDL 1 remains untouched. REcom supplies console control,
+carry-ins and official results. REcom logging does not need to be enabled.
+
+Back up the active REcom01.cfg before installing the prepared configuration.
+If the installed REcomDC build does not accept two VIDEO destinations, restore
+the original config and use the relay procedure below as the fallback.
+
+READ-ONLY PORT CHECK
+--------------------
+Run "Diagnose VGS Port 1235.bat" while the original REcom configuration and
+old VGS are working. It reports process and endpoint ownership without changing
+the running system.
+
+DIRECT UDP 1235 CAPTURE
+-----------------------
+1. Keep the original REcom01.cfg active and leave REcomDC running.
+2. Close old VGS so UDP 1235 becomes available.
+3. Run "Run REcom Direct Probe on 1235.bat" and type UDP FEED TEST.
+4. Let the probe capture the live datagrams.
+5. Close the probe and reopen old VGS.
+
+This test temporarily interrupts the old displays. Captures are written under
+the application's data\recom-udp-probe folder.
+
+TRANSPARENT UDP 1236 RELAY TEST
+-------------------------------
+1. Keep old VGS open on UDP 1235.
+2. Stop REcomDC and back up its active REcom01.cfg.
+3. Copy REcom01-vgs-relay-port-1236.cfg to the active REcom folder and rename
+   that copy to REcom01.cfg.
+4. For this fallback only, start the Tote Display with
+   TOTE_RECOM_UDP_PORT=1237 so it does not conflict with the relay on 1236.
+5. Run "Run REcom VGS Relay Probe.bat" and type UDP RELAY TEST.
+6. Wait for UDP RELAY READY, then restart REcomDC.
+7. Confirm that datagrams reach both old VGS and the new browser displays.
+8. Before the ten-minute relay test expires, stop REcomDC.
+9. Restore the original REcom01.cfg, close the relay, and restart REcomDC.
+
+The relay receives REcom on VGS-PC UDP 1236, captures each datagram, and
+forwards it unchanged to old VGS UDP 1235 and the local new display on UDP
+1237.
+Captures are written under the application's
+data\recom-udp-relay-probe folder. While the port-1236 configuration is active,
+the relay must remain running. With the original port-1235 configuration, no
+relay is required.
