@@ -3,12 +3,27 @@
 Central browser display for Royal Sabah Turf Club. The tote console controls
 what each television shows; the application keeps the modern RSTC layout.
 
+**▶ [Try the race simulator in your browser](https://randall5429-gif.github.io/tote-sdl-display/)**: no install needed.
+
 ## Race simulator in the browser (GitHub Pages)
 
-The [race simulator](tools/race-simulator/README.md) also runs entirely in a
+| Page | Link |
+| --- | --- |
+| Control panel (open this first) | https://randall5429-gif.github.io/tote-sdl-display/ |
+| Public TVs (TV7–9) in one window | https://randall5429-gif.github.io/tote-sdl-display/wall.html?layout=public |
+| Individual TVs (TV1–6) in one window | https://randall5429-gif.github.io/tote-sdl-display/wall.html?layout=individual |
+| TV1 / TV2 / TV3 (GDI 1–3 main venue) | [TV1](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv1) · [TV2](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv2) · [TV3](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv3) |
+| TV4 / TV5 / TV6 (GDI 1–3 mixed venue) | [TV4](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv4) · [TV5](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv5) · [TV6](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv6) |
+| TV7 / TV8 / TV9 (GDI 1–3 public) | [TV7](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv7) · [TV8](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv8) · [TV9](https://randall5429-gif.github.io/tote-sdl-display/tv.html?tv=tv9) |
+
+The TV pages show races only while the control panel is open in another tab
+of the same browser. The first visit takes 20–30 seconds while the page
+loads Python.
+
+The [race simulator](tools/race-simulator/README.md) runs entirely in the
 web browser, with no install: the simulator and this display server run as
 Python in the page (Pyodide, WebAssembly). Pushing to `main` publishes it with
-`.github/workflows/pages.yml` at `https://<user>.github.io/<repository>/`.
+`.github/workflows/pages.yml`.
 
 One-time setup on GitHub: **Settings › Pages › Build and deployment › Source:
 GitHub Actions**. A free account needs a public repository for Pages.
