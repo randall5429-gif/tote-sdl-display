@@ -31,6 +31,7 @@ DATA = os.environ.get("TOTE_SIM_DATA") or "/tmp/tote-data"
 _app: Any = None
 _client: Any = None
 _sim: Any = None
+_sdl_decoder: Any = None
 
 
 class _NoSocket:
@@ -42,7 +43,7 @@ class _NoSocket:
 
 def start() -> str:
     """Import the display server and simulator; returns a short summary."""
-    global _app, _client, _sim
+    global _app, _client, _sim, _sdl_decoder
     if _sim is not None:
         return "already running"
     os.environ.update({
@@ -59,6 +60,7 @@ def start() -> str:
 
     import app as tote_app  # the production display server
     import race_simulator as rs
+    from sdl_protocol import FrameDecoder
 
     recom = tote_app.recom
     recom.restore_today()  # nothing to replay; marks the cache ready
@@ -101,6 +103,7 @@ def start() -> str:
             return None
 
     _app = tote_app
+    _sdl_decoder = FrameDecoder()
     _client = tote_app.app.test_client()
     _sim = BrowserSimulator(("in-browser", 0), "in-browser", ("in-browser", 0))
     _sim.sdl_status.update(connected=True, error=None)
@@ -114,8 +117,13 @@ def broadcast() -> None:
 
 def sdl() -> None:
     frames = _sim.sdl_batch()
-    for frame in frames:
-        _app.feed.process_frame(frame, peer="127.0.0.1", record_capture=False)
+    # As the TCP reader does: strip each frame's STX/ETX before processing.
+    for payload in _sdl_decoder.feed(b"".join(frames)):
+        try:
+            _app.feed.process_frame(payload, peer="127.0.0.1", record_capture=False)
+        except Exception as exc:  # as feed_service._read_client: keep the feed alive
+            _app.feed.frame_processing_errors += 1
+            _app.feed.state.note_error(f"SDL frame processing error: {exc}")
     with _sim.lock:
         _sim.sdl_status["frames"] += len(frames)
 
