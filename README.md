@@ -5,7 +5,7 @@ what each television shows; the application keeps the modern RSTC layout.
 
 **▶ [Try the race simulator in your browser](https://randall5429-gif.github.io/tote-sdl-display/)**: no install needed.
 
-(assets/tote screenshot.png)
+![RSTC Tote Display screenshot](assets/tote%20screenshot.png)
 
 ## Race simulator in the browser (GitHub Pages)
 
